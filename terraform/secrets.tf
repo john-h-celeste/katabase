@@ -1,7 +1,3 @@
-resource "google_project_service" "secretmanager" {
-	service = "secretmanager.googleapis.com"
-}
-
 resource "random_password" "db" {
 	length  = 32
 	special = false          # don't allow characters that can break .env or something else
