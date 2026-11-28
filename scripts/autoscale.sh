@@ -174,6 +174,7 @@ run() {
       		lo=$((lo + 1)); hi=0
     	else
       		hi=0; lo=0
+		fi
     	
 		
     	if [ "$hi" -ge "$UP_CHECKS" ]; then scale_up; hi=0; fi
