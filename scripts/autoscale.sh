@@ -45,7 +45,14 @@ is_healthy() {
 }
 
 avg_util() {
+	local names
+  	names=$(running_web | tr '\n' ' ')
+  	[ -z "$names" ] && { echo 0; return; }
 
+  	docker stats --no-stream --format '{{.CPUPerc}}' $names 2>/dev/null |
+    	awk -v lim="$CPU_LIMIT" '
+      		{ gsub("%", "", $1); sum += $1 / (lim * 100) * 100; n++ }
+      		END { if (n) printf "%.0f\n", sum / n; else print 0 }'
 }
 
 # displays the nginx upstream for the web containers
