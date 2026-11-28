@@ -26,9 +26,9 @@ service-account*.json
 secrets/
 
 # # Large or generated data (staged on the VM, not in Git)
-# models/
-# *.gguf
-# data/db/
+data/models/
+*.gguf
+data/db/
 # pgdata/
 
 # Python
