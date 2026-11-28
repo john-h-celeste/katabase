@@ -66,6 +66,8 @@ services:
 
   # for the scalibility portion (these aren't restarted by a reboot)
   web4: { <<: *web, container_name: web4, profiles: ["scale"], restart: "no" }
+  web5: { <<: *web, container_name: web5, profiles: ["scale"], restart: "no" }
+  web6: { <<: *web, container_name: web6, profiles: ["scale"], restart: "no" }
 
   inference1: { <<: *inference, container_name: inference1 }
   inference2: { <<: *inference, container_name: inference2 }

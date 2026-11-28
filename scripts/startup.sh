@@ -166,6 +166,7 @@ main() {
 	# log "after env"
 	stage_models
 	# log "hellooooooo"
+	bash "$APP_DIR/scripts/autoscale.sh" init # run the init function (still debugging this)
 	start_stack
 	install_autoscaler
 	run_ingest
