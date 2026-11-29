@@ -44,4 +44,5 @@ DB_USER = getenv("POSTGRES_USER", "raguser")
 DB_PASSWORD = os.environ["POSTGRES_PASSWORD"] 
 
 OLLAMA_URL = getenv("OLLAMA_URL", "http://inference-lb:11434")
+CHAT_MODEL = getenv("CHAT_MODEL", "llama3.2:3b")
 EMBED_MODEL = getenv("EMBED_MODEL", "nomic-embed-text")

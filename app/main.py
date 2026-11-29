@@ -18,15 +18,18 @@ from pydantic import BaseModel, Field
 # CONSTANT DATA THIS FILE USES TO CONFIGURE ITSELF
 # ==================================================================
 
-DB_HOST = os.getenv("DB_HOST", "db")
-DB_PORT = int(os.getenv("DB_PORT", "5432"))
-DB_NAME = os.getenv("POSTGRES_DB", "ragdb")
-DB_USER = os.getenv("POSTGRES_USER", "raguser")
-DB_PASSWORD = os.environ["POSTGRES_PASSWORD"]
+import config
+from config import log, getenvint, getenvtype, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, OLLAMA_URL, CHAT_MODEL, EMBED_MODEL
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://inference-lb:11434")
-CHAT_MODEL = os.getenv("CHAT_MODEL", "llama3.2:3b")
-EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
+def getenvpath(key, default):
+    def makepath(path):
+        path = Path(path)
+        if not path.exists():
+            raise ValueError('path does not exist')
+        return path
+    return getenvtype(key, default, makepath, 'path')
+
+config.script = 'main'
 
 QUERY_PREFIX = "search_query: " # added to everything the end-user asks (for the embed model)
 
@@ -137,8 +140,7 @@ def db_connect():
     )
 
 # returns the chunks closest to the query vector
-def search_chunks(query_vector: list[float], k: int) -> list[dict]:
-    vec = "[" + ",".join(f"{x:.8f}" for x in query_vector) + "]"
+def search_chunks(query_vector: pgvector.Vector, k: int) -> list[dict]:
     conn = db_connect()
 
     try:
@@ -146,12 +148,12 @@ def search_chunks(query_vector: list[float], k: int) -> list[dict]:
             cur.execute(
                 """
                 SELECT source, title, content,
-                       1 - (embedding <=> %s::vector) AS score
+                       1 - (embedding <=> %s) AS score
                 FROM chunks
-                ORDER BY embedding <=> %s::vector
+                ORDER BY embedding <=> %s
                 LIMIT %s
                 """,
-                (vec, vec, k),
+                (query_vector, query_vector, k),
             )
 
             return [
@@ -162,7 +164,7 @@ def search_chunks(query_vector: list[float], k: int) -> list[dict]:
         conn.close()
 
 # sends the question to the embed model and returns the vector
-async def embed_question(client: httpx.AsyncClient, question: str) -> list[float]:
+async def embed_question(client: httpx.AsyncClient, question: str) -> pgvector.Vector:
     resp = await client.post(
         f"{OLLAMA_URL}/api/embed",
         json={"model": EMBED_MODEL, "input": QUERY_PREFIX + question},
@@ -170,7 +172,7 @@ async def embed_question(client: httpx.AsyncClient, question: str) -> list[float
     )
 
     resp.raise_for_status()
-    return resp.json()["embeddings"][0]
+    return pgvector.Vector(resp.json()["embeddings"][0])
 
 # default prompt for the llm's interaction with the user
 def build_messages(question: str, chunks: list[dict]) -> list[dict]:

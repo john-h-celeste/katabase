@@ -15,7 +15,6 @@ import requests
 
 import config
 from config import log, getenvint, getenvtype, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, OLLAMA_URL, EMBED_MODEL
-config.script = 'ingest'
 
 def getenvpath(key, default):
     def makepath(path):
@@ -33,6 +32,8 @@ CHUNK_OVERLAP = getenvint("CHUNK_OVERLAP", 50)
 DOC_PREFIX = "search_document: "
 
 SUPPORTED_EXTENSIONS = {".md", ".txt"}
+
+config.script = 'ingest'
 
 # --------------------------------------------------------------------------
 # HELPERS
