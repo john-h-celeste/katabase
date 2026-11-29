@@ -146,7 +146,7 @@ services:
   ingest:
     build:
       context: ..
-      dockerfile: scripts/Dockerfile.ingest
+      dockerfile: ingest/Dockerfile
     profiles: ["tools"]
     environment:
       DB_HOST: db
