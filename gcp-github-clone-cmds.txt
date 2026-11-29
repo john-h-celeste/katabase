@@ -33,6 +33,10 @@ cd ~/katabase && git pull
 LB_IP=$(gcloud compute addresses describe rag-lb-ip --region us-east1 --project cop3640-fa2026 --format='value(address)')
 BASE_URL=http://$LB_IP bash tests/run_tests.sh rate_limit
 
+# get lb ip
+terraform output lb_ip
+gcloud compute addresses describe rag-lb-ip --region us-east1 --project cop3640-fa2026 --format='value(address)'
+
 
 
 # other (another test)
