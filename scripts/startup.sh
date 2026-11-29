@@ -82,11 +82,35 @@ setup_lvm() {
 	mountpoint -q /models  || mount /models
 }
 
-write_env() {
-	ENV_FILE="${APP_DIR}/docker/.env"
-	PW="$(gcloud secrets versions access latest --secret=postgres-password)"
-	( umask 077; printf 'POSTGRES_PASSWORD=%s\n' "$PW" > "$ENV_FILE" )
+# fetches the secrets from the gcp secret manager
+fetch_secret() {
+	local name="$1" value token project
+	if value=$(gcloud secrets versions access latest --secret="$name" 2>/dev/null) && [ -n "$value" ]; then
+    	printf '%s' "$value"
+    	return 0
+  	fi
 
+	token=$(curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token" | python3 -c 'import sys,json; print(json.load(sys.stdin)["access_token"])')
+  	project=$(curl -s -H "Metadata-Flavor: Google" "http://metadata.google.internal/computeMetadata/v1/project/project-id")
+	curl -s -H "Authorization: Bearer $token" "https://secretmanager.googleapis.com/v1/projects/${project}/secrets/${name}/versions/latest:access" | python3 -c 'import sys,json,base64; print(base64.b64decode(json.load(sys.stdin)["payload"]["data"]).decode(), end="")'
+}
+
+write_env() {
+	local env_file="$APP_DIR/docker/.env" pg grafana
+  	pg=$(fetch_secret postgres-password)
+  	grafana=$(fetch_secret grafana-admin-password)
+
+  	if [ -z "$pg" ] || [ -z "$grafana" ]; then
+    	log "could not read secrets from Secret Manager"
+    	exit 1
+  	fi
+
+  	umask 077
+  	cat > "$env_file" <<EOF
+POSTGRES_PASSWORD=$pg
+GRAFANA_PASSWORD=$grafana
+EOF
+	chmod 600 "$env_file"
 	log "Wrote .env"
 }
 
