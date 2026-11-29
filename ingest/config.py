@@ -4,6 +4,8 @@ import os
 # HELPERS
 # --------------------------------------------------------------------------
 
+script = 'config'
+
 # for debugging
 def log(msg: str) -> None:
     print(f"[{os.path.basename(script)}] {msg}", flush=True)
