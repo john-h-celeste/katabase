@@ -1,0 +1,26 @@
+=== smoke (2026-11-29T07:24:17Z) ===
+[test] GET /health -> 200
+[test] GET / -> 200
+[test] POST /api/ask -> 200 3.811070
+[test] answer includes sources
+[test] answer (first 300 chars): event: sources
+data: [{"n": 1, "title": "Project Blank", "source": "web://oldgames.find", "score": 0.6008}]
+
+event: token
+data: {"t": "["}
+
+event: token
+data: {"t": "1"}
+
+event: token
+data: {"t": "]"}
+
+event: token
+data: {"t": " This"}
+
+event: token
+data: {"t": " project"}
+
+event: token
+data: {"t": 
+RESULT: PASS
