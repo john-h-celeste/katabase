@@ -141,7 +141,7 @@ def main() -> None:
         );
     """).format(embed_dim = psycopg2.sql.Literal(embed_dim)))
     conn.commit()
-    pgvector.psycopg.register_vector(conn)
+    pgvector.psycopg2.register_vector(conn)
 
     # load existing chunks so unchanged ones can be skipped
     cur.execute("SELECT id, content FROM chunks")
