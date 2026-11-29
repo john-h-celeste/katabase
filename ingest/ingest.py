@@ -12,23 +12,60 @@ import pgvector
 import requests
 
 # --------------------------------------------------------------------------
+# HELPERS
+# --------------------------------------------------------------------------
+
+# for debugging
+def log(msg: str) -> None:
+    print(f"[ingest] {msg}", flush=True)
+
+def getenv(key, default):
+    # os.getenv with log messages
+    if key in os.environ:
+        return os.environ[key]
+    else:
+        log(f"environment variable {key} did not exist, using default value ({default})")
+
+def getenvtype(key, default, converter, name):
+    # similar to getenv, but returns a value from the converter
+    # returns default if the environment value is not valid
+    if key in os.environ:
+        try:
+            return converter(os.environ[key])
+        except ValueError:
+            log(f"environment variable {key} was not a valid {name} ({os.environ[key]}), using default value ({default})")
+    else:
+        log(f"environment variable {key} did not exist, using default value ({default})")
+    return default
+
+def getenvint(key, default):
+    return getenvtype(key, default, int, 'integer')
+
+def getenvpath(key, default):
+    def makepath(path):
+        path = Path(path)
+        if not path.exists():
+            raise ValueError('path does not exist')
+        return path
+    return getenvtype(key, default, makepath, 'path')
+
+# --------------------------------------------------------------------------
 # CONFIGURATION
 # --------------------------------------------------------------------------
-DB_HOST = os.getenv("DB_HOST", "db")
-DB_PORT = int(os.getenv("DB_PORT", "5432"))
-DB_NAME = os.getenv("POSTGRES_DB", "ragdb")
-DB_USER = os.getenv("POSTGRES_USER", "raguser")
+DB_HOST = getenv("DB_HOST", "db")
+DB_PORT = getenvint("DB_PORT", 5432)
+DB_NAME = getenv("POSTGRES_DB", "ragdb")
+DB_USER = getenv("POSTGRES_USER", "raguser")
 DB_PASSWORD = os.environ["POSTGRES_PASSWORD"] 
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://inference-lb:11434")
-EMBED_MODEL = os.getenv("EMBED_MODEL", "nomic-embed-text")
-EMBED_DIM = int(os.getenv("EMBED_DIM", "768"))
+OLLAMA_URL = getenv("OLLAMA_URL", "http://inference-lb:11434")
+EMBED_MODEL = getenv("EMBED_MODEL", "nomic-embed-text")
+EMBED_DIM = getenvint("EMBED_DIM", 768)
 
-DOCS_DIR = Path(os.getenv("DOCS_DIR", "data/documents"))
-SCHEMA_FILE = Path(os.getenv("SCHEMA_FILE", "scripts/sql/schema.sql"))
+DOCS_DIR = getenvpath("DOCS_DIR", Path("data/documents"))
 
-CHUNK_WORDS = int(os.getenv("CHUNK_WORDS", "300"))
-CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "50"))
+CHUNK_WORDS = getenvint("CHUNK_WORDS", 300)
+CHUNK_OVERLAP = getenvint("CHUNK_OVERLAP", 50)
 
 DOC_PREFIX = "search_document: "
 
@@ -37,10 +74,6 @@ SUPPORTED_EXTENSIONS = {".md", ".txt"}
 # --------------------------------------------------------------------------
 # HELPERS
 # --------------------------------------------------------------------------
-
-# for debugging
-def log(msg: str) -> None:
-    print(f"[ingest] {msg}", flush=True)
 
 # keep running the check() function until it works or runs out of attempts
 def wait_for(description: str, check, attempts: int = 60, delay: float = 5.0):
