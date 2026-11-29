@@ -163,6 +163,11 @@ def main() -> None:
     conn.autocommit = False
     cur = conn.cursor()
 
+    # make sure the embedding service is up
+    wait_for("embedding service", lambda: requests.get(f"{OLLAMA_URL}/api/tags", timeout=5).raise_for_status())
+
+    embed_dim = embed('').dimensions()
+
     # ensure the schema exists
     cur.execute(psycopg2.sql.SQL("""
         CREATE EXTENSION IF NOT EXISTS vector;
@@ -173,14 +178,11 @@ def main() -> None:
             title       TEXT,
             chunk_index INT  NOT NULL,
             content     TEXT NOT NULL,
-            embedding   vector({EMBED_DIM})
+            embedding   vector({embed_dim})
         );
-    """).format(EMBED_DIM = psycopg2.sql.Literal(EMBED_DIM)))
+    """).format(embed_dim = psycopg2.sql.Literal(embed_dim)))
     conn.commit()
     pgvector.psycopg.register_vector(conn)
-
-    # make sure the embedding service is up
-    wait_for("embedding service", lambda: requests.get(f"{OLLAMA_URL}/api/tags", timeout=5).raise_for_status())
 
     # load existing chunks so unchanged ones can be skipped
     cur.execute("SELECT id, content FROM chunks")
