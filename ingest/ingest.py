@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 import psycopg2
+import pgvector
 import requests
 
 # --------------------------------------------------------------------------
@@ -115,13 +116,9 @@ def embed(text: str) -> list[float]:
     vector = resp.json()["embeddings"][0]
     
     if len(vector) != EMBED_DIM:
-        raise ValueError(f"expected {EMBED_DIM} dims, got {len(vector)}; check EMBED_MODEL/schema")
+        raise ValueError(f"expected {EMBED_DIM} dims, got {len(vector)}; check {EMBED_MODEL}/schema")
     
-    return vector
-
-# converts the list of floats to a pgvector
-def to_pgvector(vector: list[float]) -> str:
-    return "[" + ",".join(f"{x:.8f}" for x in vector) + "]"
+    return pgvector.Vector(vector)
 
 def main() -> None:
     files = sorted(p for p in DOCS_DIR.glob("**/*") if p.suffix.lower() in SUPPORTED_EXTENSIONS)
@@ -134,8 +131,20 @@ def main() -> None:
     cur = conn.cursor()
 
     # ensure the schema exists
-    cur.execute(SCHEMA_FILE.read_text(encoding="utf-8"))
+    cur.execute(psycopg2.sql.SQL("""
+        CREATE EXTENSION IF NOT EXISTS vector;
+
+        CREATE TABLE IF NOT EXISTS chunks (
+            id          TEXT PRIMARY KEY,
+            source      TEXT NOT NULL,
+            title       TEXT,
+            chunk_index INT  NOT NULL,
+            content     TEXT NOT NULL,
+            embedding   vector({EMBED_DIM})
+        );
+    """).format(EMBED_DIM = psycopg2.sql.Literal(EMBED_DIM)))
     conn.commit()
+    pgvector.psycopg.register_vector(conn)
 
     # make sure the embedding service is up
     wait_for("embedding service", lambda: requests.get(f"{OLLAMA_URL}/api/tags", timeout=5).raise_for_status())
@@ -160,11 +169,11 @@ def main() -> None:
                 skipped += 1
                 continue
 
-            vector = to_pgvector(embed(content))
+            vector = embed(content)
             cur.execute(
                 """
                 INSERT INTO chunks (id, source, title, chunk_index, content, embedding)
-                VALUES (%s, %s, %s, %s, %s, %s::vector)
+                VALUES (%s, %s, %s, %s, %s, %s)
                 ON CONFLICT (id) DO UPDATE SET
                     source      = EXCLUDED.source,
                     title       = EXCLUDED.title,

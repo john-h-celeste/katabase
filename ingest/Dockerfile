@@ -1,5 +1,5 @@
 FROM python:3.12-slim
-RUN pip install --no-cache-dir requests psycopg2-binary
+RUN pip install --no-cache-dir -r requirements.txt
 WORKDIR /work
 COPY ingest/ ingest/
 COPY data/ data/
