@@ -1,33 +1,45 @@
-git clone https://github.com/john-h-celeste/katabase
-cd terraform
-terraform apply
-
-# running this from the gcp active cloud shell to build the back-end 
-git clone https://github.com/john-h-celeste/katabase.git && cd katabase && ./deploy.sh AI-PROJECT
-git clone https://github.com/john-h-celeste/katabase.git && cd katabase && chmod +x ./deploy.sh && ./deploy.sh AI-PROJECT
-
-cd ~ && rm -rf katabase && git clone --branch ywtest https://github.com/john-h-celeste/katabase.git && cd katabase && chmod +x ./deploy.sh && ./deploy.sh cop3640-fa2026 ywtest
-cd ~ && REPO=https://github.com/john-h-celeste/katabase.git; DIR=katabase; BR=main; PROJ=cop3640-fa2026; if [ -d "$DIR/.git" ]; then git -C "$DIR" fetch origin && git -C "$DIR" checkout "$BR" && git -C "$DIR" pull origin "$BR"; else git clone --branch "$BR" "$REPO" "$DIR"; fi && cd "$DIR" && bash deploy.sh "$PROJ" "$BR"
-
-# delete deploy
-./deploy.sh cop3640-fa2026 --destroy --yes
-
-cd katabase && ./deploy.sh cop3640-fa2026 --destroy --yes
-
-# connect to main vm from active shell
-gcloud compute ssh rag-vm --zone us-east1-b --tunnel-through-iap --project cop3640-fa2026
-
-# refresh old vm
-cd /opt/ha-rag && sudo git pull
-cd docker && sudo docker compose up -d --build
-
-# install terraform
+# [on google cloud shell] install terraform
 wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com $(grep -oP '(?<=UBUNTU_CODENAME=).*' /etc/os-release || lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/hashicorp.list
 sudo apt update && sudo apt install terraform
 
-# pull from current github
-cd ~/katabase && git pull && ./deploy.sh cop3640-fa2026
+
+# [on google cloud shell] set up or update project
+REPO=https://github.com/john-h-celeste/katabase.git
+DIR=katabase
+BRANCH=ywtest
+PROJ=llelleleleleelle
+
+if [ -d "$DIR/.git" ]; then
+	git -C "$DIR" fetch origin && git -C "$DIR" checkout "$BRANCH" && git -C "$DIR" pull origin "$BRANCH"
+else
+	git clone --branch "$BRANCH" "$REPO" "$DIR"
+fi
+
+cd "$DIR"
+chmod +x deploy.sh
+./deploy.sh "$PROJ" "$BRANCH"
+
+
+# [on google cloud shell] delete deploy
+./deploy.sh "$PROJ" --destroy --yes
+
+
+# [on google cloud shell] connect to vm
+gcloud compute ssh rag-vm --zone us-east1-b --tunnel-through-iap --project "$PROJ"
+
+# [on vm] refresh old vm
+cd /opt/ha-rag && sudo git pull
+cd docker && sudo docker compose up -d --build
+
+# [on google cloud shell] update project from github
+cd ~/katabase && git pull && ./deploy.sh "$PROJ"
+
+
+
+
+
+
 
 
 
