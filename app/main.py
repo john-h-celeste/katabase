@@ -136,10 +136,12 @@ def sse(event: str, data) -> str:
 
 # connect to the sql database
 def db_connect():
-    return psycopg2.connect(
+    conn = psycopg2.connect(
         host=DB_HOST, port=DB_PORT, dbname=DB_NAME,
         user=DB_USER, password=DB_PASSWORD, connect_timeout=5,
     )
+    pgvector.psycopg2.register_vector(conn)
+    return conn
 
 # returns the chunks closest to the query vector
 def search_chunks(query_vector: pgvector.Vector, k: int) -> list[dict]:
