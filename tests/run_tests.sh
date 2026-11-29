@@ -71,7 +71,31 @@ run_users() {
 }
 
 t_ai_load() {
-
+	local ok=0 n
+  	for n in 1 5 10; do
+    	say "--- $n concurrent user(s) ---"
+    	run_users "$n"
+    	local total=0 ok200=0 c429=0 other=0 sum=0 max=0 min=999999 code secs
+    	for f in "$WORK"/load_${n}_*.res; do
+      		read -r code secs < "$f" || { code=000; secs=0; }
+      		total=$((total + 1))
+      		case "$code" in
+        		200) ok200=$((ok200 + 1)) ;;
+        		429) c429=$((c429 + 1)) ;;
+        		*)   other=$((other + 1)) ;;
+      		esac
+      		sum=$(awk -v a="$sum" -v b="$secs" 'BEGIN{print a+b}')
+      		max=$(awk -v a="$max" -v b="$secs" 'BEGIN{print (b>a)?b:a}')
+      		min=$(awk -v a="$min" -v b="$secs" 'BEGIN{print (b<a)?b:a}')
+    	done
+    	say "users=$n ok=$ok200 rate_limited=$c429 errors=$other  time min/avg/max = $min / $(awk -v s="$sum" -v t="$total" 'BEGIN{printf "%.1f", s/t}') / $max s"
+    	[ "$ok200" -eq "$total" ] || ok=1
+    	if [ "$c429" -gt 0 ]; then
+      		say "$c429 request(s) got 429. The Nginx limit is applying to the test client!"
+      		say "      Exempt 127.0.0.1 from the limit in nginx.conf, or run this test from another IP"
+    	fi
+  	done
+  	return $ok
 }
 
 t_failover() {
