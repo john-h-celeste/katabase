@@ -9,6 +9,8 @@ from pathlib import Path
 
 import httpx
 import psycopg2
+import pgvector
+import pgvector.psycopg2
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
