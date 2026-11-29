@@ -10,9 +10,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-COPY main.py .
-COPY ../scripts/config.py .
-COPY static/ static/
+COPY app/main.py .
+COPY scripts/config.py .
+COPY app/static/ static/
 
 RUN useradd --system --no-create-home appuser
 USER appuser

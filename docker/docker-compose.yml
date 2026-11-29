@@ -1,7 +1,9 @@
 name: ai-rag
 
 x-web: &web
-  build: ../app
+  build:
+    context: ..
+    dockerfile: app/Dockerfile
   restart: unless-stopped
   environment:
     DB_HOST: db
@@ -145,7 +147,9 @@ services:
 
   ingest:
     container_name: rag-ingest
-    build: ../ingest
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
     profiles: ["tools"]
     environment:
       DB_HOST: db
