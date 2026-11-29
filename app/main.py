@@ -23,21 +23,16 @@ from pydantic import BaseModel, Field
 import config
 from config import log, getenvint, getenvtype, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, OLLAMA_URL, CHAT_MODEL, EMBED_MODEL
 
-def getenvpath(key, default):
-    def makepath(path):
-        path = Path(path)
-        if not path.exists():
-            raise ValueError('path does not exist')
-        return path
-    return getenvtype(key, default, makepath, 'path')
+def getenvfloat(key, default):
+    return getenvtype(key, default, float, 'float')
 
 config.script = 'main'
 
 QUERY_PREFIX = "search_query: " # added to everything the end-user asks (for the embed model)
 
-TOP_K = int(os.getenv("TOP_K", "4")) # chunks sent to the llm
-NUM_CTX = int(os.getenv("NUM_CTX", "4096")) # context window requested (sorta like temporary memory)
-TEMPERATURE = float(os.getenv("TEMPERATURE", "0.5")) # randomization for the output
+TOP_K = getenvint("TOP_K", 4) # chunks sent to the llm
+NUM_CTX = getenvint("NUM_CTX", 4096) # context window requested (sorta like temporary memory)
+TEMPERATURE = getenvfloat("TEMPERATURE", 0.5) # randomization for the output
 # ^^ 0 for consistent answers and 1 or above for varied answers (can make stuff up though)
 
 HOSTNAME = socket.gethostname()
