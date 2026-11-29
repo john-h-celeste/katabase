@@ -16,6 +16,7 @@ def getenv(key, default):
         return os.environ[key]
     else:
         log(f"environment variable {key} did not exist, using default value ({default})")
+    return default
 
 def getenvtype(key, default, converter, name):
     # similar to getenv, but returns a value from the converter
