@@ -1,0 +1,3 @@
+=== frontend_load (2026-11-29T01:27:35Z) ===
+[test] ab not installed (apt-get install -y apache2-utils)
+RESULT: FAIL

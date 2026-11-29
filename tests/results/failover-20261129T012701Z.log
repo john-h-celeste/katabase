@@ -1,0 +1,13 @@
+=== failover (2026-11-29T01:29:01Z) ===
+[test] baseline question
+[test] baseline -> 200 3.035434
+[test] starting an in-flight question, then stopping inference1
+[test] inference1 stopped
+[test] in-flight request result (may fail if it was on the stopped node): 200 2.795846
+[test] request 1 with inference1 down -> 200 63.014228
+[test] request 2 with inference1 down -> 200 5.531418
+[test] request 3 with inference1 down -> 200 2.975235
+[test] starting inference1 again and waiting for healthy
+[test] inference1 status: healthy
+[test] restoring inference1
+RESULT: PASS

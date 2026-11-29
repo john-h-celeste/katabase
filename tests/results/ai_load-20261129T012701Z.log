@@ -1,0 +1,10 @@
+=== ai_load (2026-11-29T01:27:35Z) ===
+[test] --- 1 concurrent user(s) ---
+[test] users=1 ok=1 rate_limited=0 errors=0  time min/avg/max = 5.331564 / 5.3 / 5.331564 s
+[test] --- 5 concurrent user(s) ---
+[test] users=5 ok=5 rate_limited=0 errors=0  time min/avg/max = 11.563785 / 40.3 / 60.005010 s
+[test] --- 10 concurrent user(s) ---
+[test] users=10 ok=6 rate_limited=4 errors=0  time min/avg/max = 0.026062 / 7.2 / 19.701373 s
+[test] 4 request(s) got 429. The Nginx limit is applying to the test client!
+[test]       Exempt 127.0.0.1 from the limit in nginx.conf, or run this test from another IP
+RESULT: FAIL

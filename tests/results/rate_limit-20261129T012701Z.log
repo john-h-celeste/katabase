@@ -1,0 +1,6 @@
+=== rate_limit (2026-11-29T01:30:50Z) ===
+[test] sending 15 rapid requests to /api/ask (each cut off after 5s)
+[test] status count:       6 200
+[test] status count:       9 429
+[test] 429 responses: 9
+RESULT: PASS
