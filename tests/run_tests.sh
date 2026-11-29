@@ -35,7 +35,15 @@ t_smoke() {
 }
 
 t_frontend_load() {
-
+	command -v ab >/dev/null || { say "ab not installed (apt-get install -y apache2-utils)"; return 1; }
+	say "ab -n $AB_REQUESTS -c $AB_CONCURRENCY $BASE_URL/"
+	ab -n "$AB_REQUESTS" -c "$AB_CONCURRENCY" "$BASE_URL/" > "$WORK/ab.txt" 2>&1
+	cat "$WORK/ab.txt"
+	local failed non2xx
+	failed=$(awk '/^Failed requests:/ {print $3}' "$WORK/ab.txt")
+	non2xx=$(awk '/^Non-2xx responses:/ {print $3}' "$WORK/ab.txt")
+	say "failed=${failed:-?} non2xx=${non2xx:-0}"
+	[ "${failed:-1}" = "0" ] && [ "${non2xx:-0}" = "0" ]
 }
 
 run_users() {
