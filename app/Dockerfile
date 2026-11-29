@@ -11,7 +11,7 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY main.py .
-COPY config.py .
+COPY ../scripts/config.py .
 COPY static/ static/
 
 RUN useradd --system --no-create-home appuser

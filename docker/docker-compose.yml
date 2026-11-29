@@ -144,9 +144,8 @@ services:
         limits: { cpus: "1.0", memory: 2G }
 
   ingest:
-    build:
-      context: ..
-      dockerfile: ingest/Dockerfile
+    container_name: rag-ingest
+    build: ../ingest
     profiles: ["tools"]
     environment:
       DB_HOST: db
