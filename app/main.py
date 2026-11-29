@@ -138,29 +138,46 @@ def db_connect():
     pgvector.psycopg2.register_vector(conn)
     return conn
 
+active_connection = None
+def get_db_connection():
+    # try not to open and close connections on every request
+    global active_connection
+    if active_connection is not None and not active_connection.closed:
+        try:
+            with active_connection.cursor() as cur:
+                cur.execute("SELECT 0")
+                if [*cur.fetchall()] == [(0,)]:
+                    return active_connection
+        except:
+            pass
+    for _ in range(5):
+        try:
+            active_connection = db_connect()
+            return active_connection
+        except Exception as exc:
+            time.sleep(5)
+    raise exc
+
 # returns the chunks closest to the query vector
 def search_chunks(query_vector: pgvector.Vector, k: int) -> list[dict]:
-    conn = db_connect()
+    conn = get_db_connection()
 
-    try:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                SELECT source, title, content,
-                       1 - (embedding <=> %s) AS score
-                FROM chunks
-                ORDER BY embedding <=> %s
-                LIMIT %s
-                """,
-                (query_vector, query_vector, k),
-            )
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT source, title, content,
+                   1 - (embedding <=> %s) AS score
+            FROM chunks
+            ORDER BY embedding <=> %s
+            LIMIT %s
+            """,
+            (query_vector, query_vector, k),
+        )
 
-            return [
-                {"source": s, "title": t, "content": c, "score": round(float(sc), 4)}
-                for s, t, c, sc in cur.fetchall()
-            ]
-    finally:
-        conn.close()
+        return [
+            {"source": s, "title": t, "content": c, "score": round(float(sc), 4)}
+            for s, t, c, sc in cur.fetchall()
+        ]
 
 # sends the question to the embed model and returns the vector
 async def embed_question(client: httpx.AsyncClient, question: str) -> pgvector.Vector:
@@ -200,7 +217,7 @@ async def index():
 @app.get("/health")
 async def health():
     try:
-        conn = await asyncio.to_thread(db_connect)
+        conn = await asyncio.to_thread(get_db_connection)
         conn.close()
         return {"status": "ok", "host": HOSTNAME}
     except Exception as exc:  # noqa: BLE001
