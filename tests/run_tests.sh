@@ -1,5 +1,6 @@
 # !/usr/bin/env bash
 # sudo bash tests/run_tests.sh # run everything
+# sudo bash ../tests/run_tests.sh
 # sudo bash tests/run_tests.sh smoke ai_load # run selected tests
 
 set -uo pipefail
