@@ -149,4 +149,26 @@ t_rate_limit() {
   	[ "$c429" -ge 1 ]
 }
 
+ALL_TESTS=(smoke frontend_load ai_load failover rate_limit)
+if [ "$#" -gt 0 ]; then TESTS=("$@"); else TESTS=("${ALL_TESTS[@]}"); fi
 
+failed=0
+for t in "${TESTS[@]}"; do
+	if ! declare -F "t_$t" >/dev/null; then
+    	echo "unknown test: $t (choose from: ${ALL_TESTS[*]})"; exit 2
+  	fi
+  	log="$RESULTS_DIR/$t-$STAMP.log"
+  	echo "=== $t ($(date -u +%FT%TZ)) ===" | tee "$log"
+  	if "t_$t" 2>&1 | tee -a "$log"; then
+    	RESULT_LINES+=("PASS  $t"); echo "RESULT: PASS" | tee -a "$log"
+  	else
+    	RESULT_LINES+=("FAIL  $t"); echo "RESULT: FAIL" | tee -a "$log"; failed=1
+  	fi
+done
+
+{
+  	echo "Test run $STAMP against $BASE_URL"
+  	printf '%s\n' "${RESULT_LINES[@]}"
+} | tee "$SUMMARY_FILE"
+echo "Logs written to $RESULTS_DIR"
+exit $failed
