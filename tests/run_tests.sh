@@ -31,7 +31,7 @@ ask() {
 }
 
 t_smoke() {
-
+	
 }
 
 t_frontend_load() {
@@ -39,7 +39,11 @@ t_frontend_load() {
 }
 
 run_users() {
-
+	local n=$1 i
+  	for i in $(seq 1 "$n"); do
+    	( ask "$WORK/load_${n}_$i.json" > "$WORK/load_${n}_$i.res" ) &
+  	done
+  	wait
 }
 
 t_ai_load() {
@@ -51,7 +55,13 @@ t_failover() {
 }
 
 t_rate_limit() {
-
+	say "sending $RATE_BURST rapid requests to /api/ask (each cut off after 5s)"
+  	seq 1 "$RATE_BURST" | xargs -P "$RATE_BURST" -I{} curl -s -o /dev/null -m 5 -w '%{http_code}\n' -X POST "$BASE_URL/api/ask" -H 'Content-Type: application/json' -d "$BODY" > "$WORK/rl.codes" 2>/dev/null
+  	sort "$WORK/rl.codes" | uniq -c | sed 's/^/[test] status count: /'
+  	local c429
+  	c429=$(grep -c '^429$' "$WORK/rl.codes" || true)
+  	say "429 responses: $c429"
+  	[ "$c429" -ge 1 ]
 }
 
 
