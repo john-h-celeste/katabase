@@ -1,0 +1,5 @@
+=== rate_limit (2026-11-29T02:09:26Z) ===
+[test] sending 15 rapid requests to /api/ask (each cut off after 5s)
+[test] status count:      15 200
+[test] 429 responses: 0
+RESULT: FAIL

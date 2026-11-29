@@ -1,0 +1,6 @@
+Test run 20261129T015017Z against http://127.0.0.1
+PASS  smoke
+PASS  frontend_load
+FAIL  ai_load
+FAIL  failover
+PASS  rate_limit

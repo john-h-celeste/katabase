@@ -1,0 +1,57 @@
+=== frontend_load (2026-11-29T02:05:27Z) ===
+[test] ab -n 30000 -c 100 http://127.0.0.1/
+This is ApacheBench, Version 2.3 <$Revision: 1879490 $>
+Copyright 1996 Adam Twiss, Zeus Technology Ltd, http://www.zeustech.net/
+Licensed to The Apache Software Foundation, http://www.apache.org/
+
+Benchmarking 127.0.0.1 (be patient)
+Completed 3000 requests
+Completed 6000 requests
+Completed 9000 requests
+Completed 12000 requests
+Completed 15000 requests
+Completed 18000 requests
+Completed 21000 requests
+Completed 24000 requests
+Completed 27000 requests
+Completed 30000 requests
+Finished 30000 requests
+
+
+Server Software:        nginx/1.27.5
+Server Hostname:        127.0.0.1
+Server Port:            80
+
+Document Path:          /
+Document Length:        2712 bytes
+
+Concurrency Level:      100
+Time taken for tests:   72.270 seconds
+Complete requests:      30000
+Failed requests:        0
+Total transferred:      91110000 bytes
+HTML transferred:       81360000 bytes
+Requests per second:    415.11 [#/sec] (mean)
+Time per request:       240.901 [ms] (mean)
+Time per request:       2.409 [ms] (mean, across all concurrent requests)
+Transfer rate:          1231.13 [Kbytes/sec] received
+
+Connection Times (ms)
+              min  mean[+/-sd] median   max
+Connect:        0    0   0.3      0       8
+Processing:     6  240  70.1    223     774
+Waiting:        6  240  70.1    223     774
+Total:          6  241  70.1    223     774
+
+Percentage of the requests served within a certain time (ms)
+  50%    223
+  66%    253
+  75%    276
+  80%    285
+  90%    302
+  95%    352
+  98%    468
+  99%    522
+ 100%    774 (longest request)
+[test] failed=0 non2xx=0
+RESULT: PASS

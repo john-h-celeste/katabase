@@ -1,0 +1,8 @@
+=== ai_load (2026-11-29T02:01:09Z) ===
+[test] --- 1 concurrent user(s) ---
+[test] users=1 ok=1 rate_limited=0 errors=0  time min/avg/max = 2.751049 / 2.8 / 2.751049 s
+[test] --- 5 concurrent user(s) ---
+[test] users=5 ok=5 rate_limited=0 errors=0  time min/avg/max = 4.051901 / 14.0 / 28.941674 s
+[test] --- 10 concurrent user(s) ---
+[test] users=10 ok=10 rate_limited=0 errors=0  time min/avg/max = 3.857810 / 11.4 / 20.275803 s
+RESULT: PASS
