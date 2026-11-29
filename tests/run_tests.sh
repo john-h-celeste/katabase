@@ -31,7 +31,23 @@ ask() {
 }
 
 t_smoke() {
-	
+	local ok=0 code out
+	code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/health")
+	say "GET /health -> $code"; [ "$code" = "200" ] || ok=1
+
+	code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/")
+	say "GET / -> $code"; [ "$code" = "200" ] || ok=1
+
+	out=$(ask "$WORK/smoke.json")
+	say "POST /api/ask -> $out"
+	[ "${out%% *}" = "200" ] || ok=1
+	if grep -qi 'sources' "$WORK/smoke.json"; then
+    	say "answer includes sources"
+	else
+		say "FAIL: answer has no sources field"; ok=1
+	fi
+	say "answer (first 300 chars): $(head -c 300 "$WORK/smoke.json")"
+	return $ok
 }
 
 t_frontend_load() {
