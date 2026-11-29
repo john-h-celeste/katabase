@@ -1,0 +1,45 @@
+groups:
+  - name: ha-rag
+    rules:
+      # one of the three always-on web containers has stopped for whatever reason
+
+      - alert: CoreWebContainerDown
+        expr: up{job="web", instance=~"web[1-3]:8000"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Web container {{ $labels.instance }} is down"
+
+      # more than 20% of AI questions are failing (inference, database down, etc)
+      - alert: AIErrorRateHigh
+        expr: |
+          sum(rate(rag_ask_total{outcome!~"ok|aborted"}[2m]))
+            / sum(rate(rag_ask_total[2m])) > 0.2
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "More than 20% of AI answers are failing"
+
+      # self-explanatory
+      - alert: AIAnswersSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(rag_ask_duration_seconds_bucket[5m])) by (le)) > 60
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 AI answer time is over 60 seconds"
+
+      # a data volume is more than 85% full
+      - alert: DataVolumeAlmostFull
+        expr: |
+          (1 - node_filesystem_avail_bytes{mountpoint=~"/data/db|/models"}
+             / node_filesystem_size_bytes{mountpoint=~"/data/db|/models"}) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Volume {{ $labels.mountpoint }} is over 85% full"
