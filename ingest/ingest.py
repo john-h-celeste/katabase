@@ -11,35 +11,9 @@ import psycopg2
 import pgvector
 import requests
 
-# --------------------------------------------------------------------------
-# HELPERS
-# --------------------------------------------------------------------------
-
-# for debugging
-def log(msg: str) -> None:
-    print(f"[ingest] {msg}", flush=True)
-
-def getenv(key, default):
-    # os.getenv with log messages
-    if key in os.environ:
-        return os.environ[key]
-    else:
-        log(f"environment variable {key} did not exist, using default value ({default})")
-
-def getenvtype(key, default, converter, name):
-    # similar to getenv, but returns a value from the converter
-    # returns default if the environment value is not valid
-    if key in os.environ:
-        try:
-            return converter(os.environ[key])
-        except ValueError:
-            log(f"environment variable {key} was not a valid {name} ({os.environ[key]}), using default value ({default})")
-    else:
-        log(f"environment variable {key} did not exist, using default value ({default})")
-    return default
-
-def getenvint(key, default):
-    return getenvtype(key, default, int, 'integer')
+import config
+from config import getenvint, getenvtype, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD, OLLAMA_URL, EMBED_MODEL
+config.script = 'ingest'
 
 def getenvpath(key, default):
     def makepath(path):
@@ -48,19 +22,6 @@ def getenvpath(key, default):
             raise ValueError('path does not exist')
         return path
     return getenvtype(key, default, makepath, 'path')
-
-# --------------------------------------------------------------------------
-# CONFIGURATION
-# --------------------------------------------------------------------------
-DB_HOST = getenv("DB_HOST", "db")
-DB_PORT = getenvint("DB_PORT", 5432)
-DB_NAME = getenv("POSTGRES_DB", "ragdb")
-DB_USER = getenv("POSTGRES_USER", "raguser")
-DB_PASSWORD = os.environ["POSTGRES_PASSWORD"] 
-
-OLLAMA_URL = getenv("OLLAMA_URL", "http://inference-lb:11434")
-EMBED_MODEL = getenv("EMBED_MODEL", "nomic-embed-text")
-EMBED_DIM = getenvint("EMBED_DIM", 768)
 
 DOCS_DIR = getenvpath("DOCS_DIR", Path("data/documents"))
 
