@@ -7,7 +7,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /ingest
 
-COPY requirements.txt .
+COPY ingest/requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY ingest/ingest.py .
