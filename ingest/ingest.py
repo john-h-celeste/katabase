@@ -10,6 +10,7 @@ from pathlib import Path
 import psycopg2
 import psycopg2.sql
 import pgvector
+import pgvector.psycopg2
 import requests
 
 import config
