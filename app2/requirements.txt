@@ -1,4 +1,0 @@
-psycopg[binary]
-pgvector
-uvicorn[standard]
-openai

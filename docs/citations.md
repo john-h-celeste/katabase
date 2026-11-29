@@ -4,4 +4,5 @@ nginx: https://hub.docker.com/layers/library/nginx/1.27-alpine/images/sha256-060
 fast api: https://fastapi.tiangolo.com/
 httpx: https://www.python-httpx.org/
 uvicorn: https://uvicorn.dev/
-psycopg2-binary: https://pypi.org/project/psycopg2-binary/
+psycopg2: https://pypi.org/project/psycopg2-binary/
+pgvector: https://pypi.org/project/pgvector/

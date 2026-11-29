@@ -7,7 +7,7 @@ sudo apt update && sudo apt install terraform
 # [on google cloud shell] set up or update project
 REPO=https://github.com/john-h-celeste/katabase.git
 DIR=katabase
-BRANCH=ywtest
+BRANCH=rvtest
 PROJ=llelleleleleelle
 
 if [ -d "$DIR/.git" ]; then
