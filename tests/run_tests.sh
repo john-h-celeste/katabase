@@ -75,7 +75,44 @@ t_ai_load() {
 }
 
 t_failover() {
+	local ok=0 out i
+  	docker inspect "$FAILOVER_CONTAINER" >/dev/null 2>&1 || { say "container $FAILOVER_CONTAINER not found"; return 1; }
 
+  	# bring the container back even if it fails
+  	trap 'say "restoring $FAILOVER_CONTAINER"; docker start '"$FAILOVER_CONTAINER"' >/dev/null 2>&1' RETURN
+
+  	say "baseline question"
+  	out=$(ask "$WORK/fo_base.json"); say "baseline -> $out"
+  	[ "${out%% *}" = "200" ] || ok=1
+
+  	say "starting an in-flight question, then stopping $FAILOVER_CONTAINER"
+  	( ask "$WORK/fo_inflight.json" > "$WORK/fo_inflight.res" ) &
+  	local bg=$!
+  	sleep 3
+  	docker stop "$FAILOVER_CONTAINER" >/dev/null
+  	say "$FAILOVER_CONTAINER stopped"
+  	wait "$bg"
+  	say "in-flight request result (may fail if it was on the stopped node): $(cat "$WORK/fo_inflight.res")"
+
+  	# sppace the questions out so the Nginx rate limit does not hide the result.
+  	for i in 1 2 3; do
+    	out=$(ask "$WORK/fo_after_$i.json")
+    	say "request $i with $FAILOVER_CONTAINER down -> $out"
+    	[ "${out%% *}" = "200" ] || ok=1
+    	sleep 7
+  	done
+
+  	say "starting $FAILOVER_CONTAINER again and waiting for healthy"
+  	docker start "$FAILOVER_CONTAINER" >/dev/null
+
+  	local waited=0
+  	until [ "$(docker inspect -f '{{.State.Health.Status}}' "$FAILOVER_CONTAINER" 2>/dev/null)" = "healthy" ]; do
+    	sleep 5; waited=$((waited + 5))
+    	[ "$waited" -ge 180 ] && { say "FAIL: $FAILOVER_CONTAINER not healthy after 180s"; ok=1; break; }
+  	done
+
+  	say "$FAILOVER_CONTAINER status: $(docker inspect -f '{{.State.Health.Status}}' "$FAILOVER_CONTAINER" 2>/dev/null)"
+  	return $ok
 }
 
 t_rate_limit() {
