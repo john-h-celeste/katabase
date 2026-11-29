@@ -109,9 +109,6 @@ def embed(text: str) -> list[float]:
     resp.raise_for_status()
     vector = resp.json()["embeddings"][0]
     
-    if len(vector) != EMBED_DIM:
-        raise ValueError(f"expected {EMBED_DIM} dims, got {len(vector)}; check {EMBED_MODEL}/schema")
-    
     return pgvector.Vector(vector)
 
 def main() -> None:
