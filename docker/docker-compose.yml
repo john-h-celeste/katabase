@@ -166,3 +166,6 @@ networks:
   frontend: {}
   backend:
     internal: true
+
+volumes:
+  prometheus-data: {}
