@@ -27,7 +27,7 @@ say() { echo "[test] $*"; }
 
 # [post] a question
 ask() {
-
+	curl -s -o "$1" -w '%{http_code} %{time_total}\n' -m "$ASK_TIMEOUT" -X POST "$BASE_URL/api/ask" -H 'Content-Type: application/json' -d "$BODY" || true
 }
 
 t_smoke() {
