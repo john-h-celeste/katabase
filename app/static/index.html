@@ -11,7 +11,7 @@
 	<header align="center">Ask the AI a question!</header>
 	<br>
 	<div align="center" id="ask">
-		<input align="left" type="text" placeholder="Enter your question here...">
+		<input align="left" type="text" id="question-field" placeholder="Enter your question here...">
 		<button align="right">Ask</button>
 	</div>
 
@@ -20,8 +20,8 @@
 	<ul id="sources"></ul>
 
 	<script>
-		const askButton = document.querySelector("button");
-		const inputField = document.querySelector("input");
+		const askButton = document.getElementById("ask");
+		const inputField = document.getElementById("question-field");
 		const responseDiv = document.getElementById("response");
 		const sourcesList = document.getElementById("sources");
 
