@@ -91,20 +91,54 @@ vm_run() {
   gcloud compute ssh "$VM" --zone "$ZONE" --project "$PROJECT" --tunnel-through-iap --quiet --command "bash -s"
 }
 
+# Show the VM's startup-script output live while we wait. It is read from the serial console,
+# so it works before SSH is reachable. Lines look like "  [vm] Container web1 Started".
+vm_log_follow() { # $1 = byte position to start from (empty = from the beginning)
+  local pos="${1:-}" out err next
+  err=$(mktemp)
+  while true; do
+    out=$(gcloud compute instances get-serial-port-output "$VM" --zone "$ZONE" --project "$PROJECT" \
+            --port 1 ${pos:+--start="$pos"} 2>"$err" || true)
+    next=$(grep -o 'start=[0-9]*' "$err" | tail -n 1 | cut -d= -f2)
+    [ -n "$next" ] && pos="$next"
+    printf '%s\n' "$out" | grep 'startup-script:' | sed 's/^.*startup-script: /  [vm] /'
+    sleep 6
+  done
+}
+
+# where in the serial log to start: the beginning if the VM was (re)started in the last 15 minutes
+# (so the whole startup shows), otherwise from the current end (so old boot output is not replayed)
+serial_start_pos() {
+  local started age end
+  started=$(gcloud compute instances describe "$VM" --zone "$ZONE" --project "$PROJECT" \
+              --format='value(lastStartTimestamp)' 2>/dev/null)
+  if [ -n "$started" ]; then
+    age=$(( $(date +%s) - $(date -d "$started" +%s 2>/dev/null || echo 0) ))
+    [ "$age" -lt 900 ] && { echo 0; return; }
+  fi
+  end=$(gcloud compute instances get-serial-port-output "$VM" --zone "$ZONE" --project "$PROJECT" --port 1 2>&1 >/dev/null \
+          | grep -o 'start=[0-9]*' | tail -n 1 | cut -d= -f2)
+  echo "${end:-0}"
+}
+
 wait_for_health() { # stop running after $1 seconds
-  local limit="$1" start code waited
+  local limit="$1" start code waited rc=1 follower
   start=$(date +%s)
+  vm_log_follow "$(serial_start_pos)" &
+  follower=$!
   while true; do
     code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://$LB_IP/health/ai" || true)
-    [ "$code" = "200" ] && { echo "site is ready (/health/ai 200: model loaded)"; return 0; }
+    if [ "$code" = "200" ]; then echo "site is ready (/health/ai 200: model loaded)"; rc=0; break; fi
     waited=$(( $(date +%s) - start ))
     if [ "$waited" -ge "$limit" ]; then
       echo "gave up after ${waited}s (last status: ${code:-none})"
-      return 1
+      break
     fi
     echo "  waiting for the site... ${waited}s (status: ${code:-none})"
     sleep 15
   done
+  kill "$follower" 2>/dev/null; wait "$follower" 2>/dev/null
+  return $rc
 }
 
 warm_up() {
@@ -146,6 +180,7 @@ stage_rag() {
   need_ip || return 1
   local q="${DEMO_QUESTION:-When did Project Blank release?}"
   echo "Question: $q"
+  echo "(the answer must come from the team's documents, and the sources used are shown)"
   echo
   curl -sN -m 300 -X POST "http://$LB_IP/api/ask" -H 'Content-Type: application/json' \
        -d "$(python3 -c 'import json,sys; print(json.dumps({"question": sys.argv[1]}))' "$q")" |
@@ -338,6 +373,7 @@ stage_results() {
 }
 
 # ------------------------------------------------------------------ runner
+# which stages run: --only wins, then --full, otherwise the default (video) set
 selected() {
   if [ -n "$ONLY" ]; then
     case ",$ONLY," in *",$1,"*) return 0 ;; *) return 1 ;; esac
