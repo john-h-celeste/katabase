@@ -8,26 +8,17 @@
 # Options:
 #   skip-deploy     the infrastructure is already up; run the rest only
 #   destroy-first   tear everything down before building again
+#   full            also run the extra evidence stages (security, snapshot, oom, alert)
 #   only a,b,c      run only these stages (names below)
 #   no-pause        do not wait for Enter between stages
-#
-# Stages (order):
-#   deploy     build everything with deploy.sh (timed)
-#   wait       wait for the site to answer, then warm up the model
-#   security   firewall rules, port scan, /metrics hidden, IAP-only SSH
-#   tests      smoke, frontend load, AI load (1/5/10 users), failover (on the VM)
-#   ratelimit  rate-limit test from outside the VM (Cloud Shell)
-#   autoscale  heavy load; watch web containers scale up
-#   snapshot   LVM snapshot create / verify / remove
-#   oom        memory-limit (OOM kill) demonstration
-#   alert      stop web1 and wait for the Prometheus alert to fire
-#   reboot     reset the VM and show everything comes back by itself
-#   results    copy the test logs from the VM into tests/results/
+
 set -uo pipefail
 
-usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; }
 
-ALL_STAGES=(deploy wait security tests ratelimit autoscale snapshot oom alert reboot results)
+DEFAULT_STAGES=(deploy wait rag tests autoscale ratelimit reboot results)
+ALL_STAGES=(deploy wait security rag tests autoscale ratelimit snapshot oom alert reboot results)
+FULL=0
 
 SKIP_DEPLOY=0
 DESTROY_FIRST=0
@@ -39,6 +30,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --skip-deploy)   SKIP_DEPLOY=1 ;;
     --destroy-first) DESTROY_FIRST=1 ;;
+    --full)          FULL=1 ;;
     --no-pause)      NO_PAUSE=1 ;;
     --only)          shift; ONLY="${1:-}" ;;
     -h|--help)       usage; exit 0 ;;
@@ -150,6 +142,45 @@ stage_wait() {
   echo "Password: gcloud secrets versions access latest --secret grafana-admin-password --project $PROJECT"
 }
 
+stage_rag() {
+  need_ip || return 1
+  local q="${DEMO_QUESTION:-When did Project Blank release?}"
+  echo "Question: $q"
+  echo "(the answer must come from the team's documents, and the sources used are shown)"
+  echo
+  curl -sN -m 300 -X POST "http://$LB_IP/api/ask" -H 'Content-Type: application/json' \
+       -d "$(python3 -c 'import json,sys; print(json.dumps({"question": sys.argv[1]}))' "$q")" |
+  python3 -c '
+import sys, json
+event, answer, sources, ok = None, "", [], False
+for line in sys.stdin:
+    line = line.rstrip("\n")
+    if line.startswith("event:"):
+        event = line[6:].strip()
+    elif line.startswith("data:"):
+        d = json.loads(line[5:])
+        if event == "sources":
+            sources = d
+        elif event == "token":
+            answer += d.get("t", "")
+        elif event == "done":
+            ok = True
+        elif event == "error":
+            print("ERROR from the app:", d.get("message"))
+print("Answer:", answer.strip())
+print()
+print("Sources used:")
+for s in sources:
+    print("  -", s.get("source"), "|", s.get("title"), "| score", s.get("score"))
+sys.exit(0 if ok and sources and answer.strip() else 1)
+'
+  local rc=$?
+  echo
+  echo "--- the database behind it (pgvector, on its LVM volume) ---"
+  vm_cmd "sudo docker exec rag-db sh -c 'psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -c \"select count(*) as chunks, count(distinct source) as documents from chunks\"'" || true
+  return $rc
+}
+
 stage_security() {
   need_ip || return 1
   local ok=0 p code
@@ -192,7 +223,7 @@ stage_security() {
 }
 
 stage_tests() {
-  echo "Running the test suite on the VM (smoke, frontend_load, ai_load, failover)"
+  echo "Running the test suite on the VM: smoke, frontend load (ab), AI load (1/5/10 users), AI failover"
   vm_run <<'EOF'
 sudo apt-get -o DPkg::Lock::Timeout=120 install -y apache2-utils >/dev/null 2>&1 || true
 cd /opt/ha-rag && sudo git log -1 --format='running tests on commit %h (%s)'
@@ -207,20 +238,25 @@ stage_ratelimit() {
 }
 
 stage_autoscale() {
-  echo "Sending heavy load on the VM and watching the web tier scale up!"
+  echo "Sending heavy load on the VM and watching the web tier scale up (stops once it reaches 6)"
   vm_run <<'EOF'
 sudo apt-get -o DPkg::Lock::Timeout=120 install -y apache2-utils >/dev/null 2>&1 || true
-echo "web containers before: $(sudo docker ps --format '{{.Names}}' | grep -E '^web[0-9]+$' | sort -V | tr '\n' ' ')"
+count() { sudo docker ps --format '{{.Names}}' | grep -cE '^web[0-9]+$'; }
+echo "web containers before: $(count)"
 (ab -n 60000 -c 150 http://127.0.0.1/ > /tmp/ab-demo.txt 2>&1 &)
-for i in $(seq 1 16); do
-  sleep 15
-  echo "  $(date +%T)  web containers: $(sudo docker ps --format '{{.Names}}' | grep -E '^web[0-9]+$' | sort -V | tr '\n' ' ')"
+reached=1
+for i in $(seq 1 24); do
+  sleep 10
+  n=$(count)
+  echo "  $(date +%T)  web containers: $n  ($(sudo docker ps --format '{{.Names}}' | grep -E '^web[0-9]+$' | sort -V | tr '\n' ' '))"
+  if [ "$n" -ge 6 ]; then reached=0; break; fi
 done
+sudo pkill ab 2>/dev/null || true
 echo "--- autoscaler log ---"
-sudo journalctl -u ha-autoscale --since "6 minutes ago" --no-pager | grep -E "scaling|upstream now|reloaded|max" || true
-echo "--- load test summary ---"
-grep -E "Requests per second|Failed requests|Non-2xx" /tmp/ab-demo.txt || tail -n 5 /tmp/ab-demo.txt
-echo "(scale-down follows automatically after about 2 minutes of low load)"
+sudo journalctl -u ha-autoscale --since "8 minutes ago" --no-pager | grep -E "scaling|upstream now|reloaded|max" || true
+[ "$reached" = 0 ] && echo "RESULT: scaled up to 6 web containers" || echo "RESULT: never reached 6 containers"
+echo "(scale-down back to 3 follows automatically once the load stops)"
+exit $reached
 EOF
 }
 
@@ -277,7 +313,7 @@ EOF
 
 stage_reboot() {
   need_ip || return 1
-  echo "Resetting the VM (hard reebot)"
+  echo "Resetting the VM (hard reboot)"
   gcloud compute instances reset "$VM" --zone "$ZONE" --project "$PROJECT" || return 1
   sleep 30
   wait_for_health 1200 || return 1
@@ -288,6 +324,8 @@ echo "--- data volumes mounted ---"
 df -h /data/db /models
 echo "--- containers ---"
 sudo docker ps --format 'table {{.Names}}\t{{.Status}}'
+echo "--- startup script output after this boot (it should skip what already exists) ---"
+sudo journalctl -u google-startup-scripts --no-pager -b | grep -iE 'startup|docker|lvm|skip|already|ingest|ready|done' | tail -n 25
 echo "--- chunk count unchanged ---"
 sudo docker exec rag-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "select count(*) from chunks"'
 EOF
@@ -302,8 +340,11 @@ stage_results() {
 
 # ------------------------------------------------------------------ runner
 selected() {
-  [ -z "$ONLY" ] && return 0
-  case ",$ONLY," in *",$1,"*) return 0 ;; *) return 1 ;; esac
+  if [ -n "$ONLY" ]; then
+    case ",$ONLY," in *",$1,"*) return 0 ;; *) return 1 ;; esac
+  fi
+  if [ "$FULL" = 1 ]; then return 0; fi
+  case " ${DEFAULT_STAGES[*]} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
 }
 
 for s in ${ONLY//,/ }; do
