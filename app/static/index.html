@@ -11,6 +11,7 @@
 	<header align="center">Ask the AI a question!</header>
 	<br>
 	<div align="center" id="ask">
+		<p align="center" id="request-in-progress"></p>
 		<input align="left" type="text" id="question-field" placeholder="Enter your question here...">
 		<button align="right">Ask</button>
 	</div>
@@ -24,6 +25,9 @@
 		const inputField = document.getElementById("question-field");
 		const responseDiv = document.getElementById("response");
 		const sourcesList = document.getElementById("sources");
+		const requestNoti = document.getElementById("request-in-progress");
+
+		let isSendingQuestion = false;
 
 		inputField.addEventListener("keypress", (event) => {
 			if (event.key === "Enter") {
@@ -59,7 +63,21 @@
 			}
 		}
 
+		function showDuplicateError() {
+			requestNoti.textContent = "Previous request still in progress, please wait...";
+			setTimeout(() => {
+				requestNoti.textContent = "";
+			}, 3 * 1000);
+		}
+
 		askButton.addEventListener("click", async () => {
+			if(isSendingQuestion) {
+				showDuplicateError();
+				return;
+			}
+
+			isSendingQuestion = true;
+
 			const question = inputField.value;
 			if (!question) return;
 
@@ -74,6 +92,7 @@
 				});
 
 				if (!response.ok) {
+					isSendingQuestion = false;
 					throw new Error(`HTTP error! \nstatus: ${response.status}\nmessage: ${await response.text()}`);
 				}
 
@@ -94,7 +113,10 @@
 						buffer = buffer.slice(end + 2);
 					}
 				}
+
+				isSendingQuestion = false;
 			} catch (error) {
+				isSendingQuestion = false;
 				responseDiv.textContent = `Error: ${error.message}`;
 			}
 		});
