@@ -74,7 +74,6 @@ install_terraform() {
   chmod +x "$HOME/bin/terraform"
   rm -rf "$tmp"
 
-  # ~/bin goes first so the real binary wins over Cloud Shell's stand-in "terraform"
   export PATH="$HOME/bin:$PATH"
   hash -r
   grep -qs 'HOME/bin' "$HOME/.bashrc" || echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.bashrc"
