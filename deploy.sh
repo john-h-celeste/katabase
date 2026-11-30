@@ -44,7 +44,7 @@ done
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# cloud Shell does not always have Terraform, so install it from HashiCorp's apt repository when it is missing
+# Cloud Shell does not always have Terraform, so install it from HashiCorp's apt repository when it is missing
 install_terraform() {
   echo "terraform not found; installing it from HashiCorp's apt repository..."
   local sudo_cmd=""
@@ -66,8 +66,10 @@ install_terraform() {
   $sudo_cmd apt-get install -y -qq terraform || die "could not install terraform"
 }
 
-command -v terraform >/dev/null || install_terraform
-command -v terraform >/dev/null || die "terraform is still not available after the install attempt"
+have_terraform() { terraform version 2>/dev/null | grep -q '^Terraform v'; }
+
+have_terraform || install_terraform
+have_terraform || die "terraform is still not available after the install attempt"
 command -v gcloud    >/dev/null || die "gcloud not found"
 command -v git       >/dev/null || die "git not found"
 
