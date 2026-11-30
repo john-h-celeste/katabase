@@ -76,10 +76,10 @@
 				return;
 			}
 
-			isSendingQuestion = true;
-
 			const question = inputField.value;
 			if (!question) return;
+
+			isSendingQuestion = true;
 
 			responseDiv.textContent = "Thinking... (could take a few minutes)";
 			sourcesList.innerHTML = "";
