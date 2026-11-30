@@ -208,10 +208,15 @@ def build_messages(question: str, chunks: list[dict]) -> list[dict]:
     system = (
         "You are a helpful assistant. Answer the question using ONLY the numbered "
         "context passages provided. If the answer is not in the context, say you "
-        "don't know. Be concise, and mention the passage number(s) you used, like [1]."
+        "don't know. Answer in one complete sentence that states the fact itself "
+        "(for example: 'Project X was released in 1999 [1].'), then stop. "
+        "Put the passage number(s) you used in square brackets, like [1], if applicable."
     )
 
-    user = f"Context:\n{context}\n\nQuestion: {question}"
+    user = (
+        f"Context:\n{context}\n\nQuestion: {question}\n\n"
+        "Answer in one complete sentence that states the fact, with the passage number, if applicable."
+    )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 # ========================================================================
