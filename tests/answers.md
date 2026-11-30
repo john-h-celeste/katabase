@@ -13,3 +13,5 @@
 | When did World War I begin | 1914 | 023-wwi.md |
 | When did the American Revolution end | 1783 | 005-revolution.md |
 | When did the American revolution begin | 1775 | 005-revolution.md |
+| What was the cause of Shay's Rebellion? | Poor economic conditions | 018-shays-rebellion.md |
+| When did the Great Depression happen? | The 1920's | 024-depression.md |
