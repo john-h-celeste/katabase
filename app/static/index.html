@@ -7,6 +7,7 @@
 	<title>AI Infrastructure Project</title>
 </head>
 <body>
+	<button align="right" id="grafana-btn" onclick="window.open('/grafana', '_blank')">Go to Grafana Dashboard</button>
 	<header align="center">Ask the AI a question!</header>
 	<br>
 	<div align="center" id="ask">
@@ -62,7 +63,7 @@
 			const question = inputField.value;
 			if (!question) return;
 
-			responseDiv.textContent = "Thinking...";
+			responseDiv.textContent = "Thinking... (could take a few minutes)";
 			sourcesList.innerHTML = "";
 
 			try {
