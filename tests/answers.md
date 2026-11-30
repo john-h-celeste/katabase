@@ -9,6 +9,7 @@
 | When did the Industrial Revolution begin | Late 18th Century | 013-industrial.md |
 | When did the Roman-Han Cold War begin | 1 AD | 021-roman-han.md |
 | When did the Cold War end | 1991 | 006-cold-war.md |
+| When did the Cold War begin | 1946 | 006-cold-war.md |
 | Did Napoleon win the Napoleonic Wars | No | 012-napoleonic-wars.md |
 | When did World War I begin | 1914 | 023-wwi.md |
 | When did the American Revolution end | 1783 | 005-revolution.md |
