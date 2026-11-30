@@ -103,8 +103,8 @@ wait_for_health() { # stop running after $1 seconds
   local limit="$1" start code waited
   start=$(date +%s)
   while true; do
-    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://$LB_IP/health" || true)
-    [ "$code" = "200" ] && { echo "site is answering (/health 200)"; return 0; }
+    code=$(curl -s -o /dev/null -m 5 -w '%{http_code}' "http://$LB_IP/health/ai" || true)
+    [ "$code" = "200" ] && { echo "site is ready (/health/ai 200: model loaded)"; return 0; }
     waited=$(( $(date +%s) - start ))
     if [ "$waited" -ge "$limit" ]; then
       echo "gave up after ${waited}s (last status: ${code:-none})"

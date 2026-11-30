@@ -36,6 +36,9 @@ t_smoke() {
 	code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/health")
 	say "GET /health -> $code"; [ "$code" = "200" ] || ok=1
 
+	code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$BASE_URL/health/ai")
+	say "GET /health/ai (model loaded) -> $code"; [ "$code" = "200" ] || ok=1
+
 	code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE_URL/")
 	say "GET / -> $code"; [ "$code" = "200" ] || ok=1
 

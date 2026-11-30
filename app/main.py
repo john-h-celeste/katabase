@@ -232,6 +232,23 @@ async def health():
         log.warning("health check failed: %s", exc)
         return JSONResponse({"status": "db_unavailable"}, status_code=503)
 
+# readiness of the AI tier
+@app.get("/health/ai")
+async def health_ai(request: Request):
+    client: httpx.AsyncClient = request.app.state.http
+    try:
+        resp = await client.get(f"{OLLAMA_URL}/api/ps", timeout=3.0)
+        resp.raise_for_status()
+        loaded = [m.get("name", "") for m in resp.json().get("models", [])]
+    except (httpx.HTTPError, ValueError) as exc:
+        log.warning("AI health check failed: %s", exc)
+        return JSONResponse({"status": "ai_unavailable"}, status_code=503)
+
+    # /api/ps answers for the one replica the load balancer picked
+    if not any(name.startswith(CHAT_MODEL) for name in loaded):
+        return JSONResponse({"status": "model_not_loaded", "loaded": loaded}, status_code=503)
+    return {"status": "ok", "host": HOSTNAME, "loaded": loaded}
+
 # metrics for Prometheus (Nginx hides this path from the public, see nginx.conf)
 @app.get("/metrics", include_in_schema=False)
 async def metrics():

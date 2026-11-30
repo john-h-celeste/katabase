@@ -153,6 +153,22 @@ start_stack() {
 	log "ERROR: database did not become healthy"; exit 1
 }
 
+# wait until both inference replicas are healthy (see docker/inference/ready.sh)
+wait_inference() {
+	log "Waiting for the inference replicas to load the models and answer a test prompt"
+	local c
+	for c in inference1 inference2; do
+		for _ in $(seq 1 120); do
+			[ "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null)" = "healthy" ] && break
+			sleep 5
+		done
+		if [ "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null)" != "healthy" ]; then
+			log "ERROR: $c did not become ready"; exit 1
+		fi
+	done
+	log "Inference replicas ready"
+}
+
 run_ingest() {
 	cd "${APP_DIR}/docker"
 	docker compose --profile tools run --rm --build ingest
@@ -193,6 +209,7 @@ main() {
 	bash "$APP_DIR/scripts/autoscale.sh" init # run the init function (still debugging this)
 	start_stack
 	install_autoscaler
+	wait_inference
 	run_ingest
 	log "Startup done"
 }

@@ -33,13 +33,15 @@ x-inference: &inference
     OLLAMA_KEEP_ALIVE: 24h # keep the model loaded between requests
   volumes:
     - /models:/models
+    - ./inference:/healthcheck:ro
   networks: [backend]
+  # ready = both models loaded AND a test prompt/embedding answered (see inference/ready.sh)
   healthcheck:
-    test: ["CMD-SHELL", "ollama list | grep -q llama3.2"]
+    test: ["CMD", "bash", "/healthcheck/ready.sh"]
     interval: 30s
-    timeout: 10s
+    timeout: 120s # the first run loads the models, which is slow on CPU
     retries: 3
-    start_period: 60s
+    start_period: 300s
   deploy:
     resources:
       limits: { cpus: "1.5", memory: 4G }
