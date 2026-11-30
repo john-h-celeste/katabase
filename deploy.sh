@@ -44,7 +44,30 @@ done
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-command -v terraform >/dev/null || die "terraform not found (it is preinstalled in Cloud Shell)"
+# cloud Shell does not always have Terraform, so install it from HashiCorp's apt repository when it is missing
+install_terraform() {
+  echo "terraform not found; installing it from HashiCorp's apt repository..."
+  local sudo_cmd=""
+  [ "$(id -u)" -eq 0 ] || sudo_cmd="sudo"
+  command -v apt-get >/dev/null || die "terraform is missing and this system has no apt-get; install Terraform manually"
+
+  local codename
+  codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}")"
+  [ -n "$codename" ] || codename="$(lsb_release -cs 2>/dev/null || true)"
+  [ -n "$codename" ] || die "could not work out the OS release name for the HashiCorp repository"
+
+  $sudo_cmd mkdir -p /usr/share/keyrings
+  wget -qO- https://apt.releases.hashicorp.com/gpg \
+    | $sudo_cmd gpg --dearmor --batch --yes -o /usr/share/keyrings/hashicorp-archive-keyring.gpg \
+    || die "could not download the HashiCorp signing key"
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com ${codename} main" \
+    | $sudo_cmd tee /etc/apt/sources.list.d/hashicorp.list >/dev/null
+  $sudo_cmd apt-get update -qq || die "apt-get update failed"
+  $sudo_cmd apt-get install -y -qq terraform || die "could not install terraform"
+}
+
+command -v terraform >/dev/null || install_terraform
+command -v terraform >/dev/null || die "terraform is still not available after the install attempt"
 command -v gcloud    >/dev/null || die "gcloud not found"
 command -v git       >/dev/null || die "git not found"
 
