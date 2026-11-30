@@ -135,6 +135,7 @@ def db_connect():
         host=DB_HOST, port=DB_PORT, dbname=DB_NAME,
         user=DB_USER, password=DB_PASSWORD, connect_timeout=5,
     )
+    conn.autocommit = True
     pgvector.psycopg2.register_vector(conn)
     return conn
 
@@ -148,15 +149,23 @@ def get_db_connection():
                 cur.execute("SELECT 0")
                 if [*cur.fetchall()] == [(0,)]:
                     return active_connection
-        except:
+        except Exception:
             pass
+
+        try:
+            active_connection.close()
+        except Exception:
+            pass
+        
+    last_exc = None
     for _ in range(5):
         try:
             active_connection = db_connect()
             return active_connection
         except Exception as exc:
+            last_exc = exc
             time.sleep(5)
-    raise exc
+    raise last_exc
 
 # returns the chunks closest to the query vector
 def search_chunks(query_vector: pgvector.Vector, k: int) -> list[dict]:
@@ -218,7 +227,6 @@ async def index():
 async def health():
     try:
         conn = await asyncio.to_thread(get_db_connection)
-        conn.close()
         return {"status": "ok", "host": HOSTNAME}
     except Exception as exc:  # noqa: BLE001
         log.warning("health check failed: %s", exc)
