@@ -44,30 +44,46 @@ done
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# cloud Shell does not always have Terraform, so install it from HashiCorp's apt repository when it is missing
+TERRAFORM_VERSION="${TERRAFORM_VERSION:-1.17.2}"
+
 install_terraform() {
-  echo "terraform not found; installing it from HashiCorp's apt repository..."
-  local sudo_cmd=""
-  [ "$(id -u)" -eq 0 ] || sudo_cmd="sudo"
-  command -v apt-get >/dev/null || die "terraform is missing and this system has no apt-get; install Terraform manually"
+  echo "terraform not found; downloading Terraform ${TERRAFORM_VERSION} into ~/bin ..."
+  local arch zip base tmp
+  case "$(uname -m)" in
+    x86_64)        arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) die "unsupported CPU type '$(uname -m)'; install Terraform manually" ;;
+  esac
+  zip="terraform_${TERRAFORM_VERSION}_linux_${arch}.zip"
+  base="https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}"
+  tmp="$(mktemp -d)"
+  mkdir -p "$HOME/bin"
 
-  local codename
-  codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}")"
-  [ -n "$codename" ] || codename="$(lsb_release -cs 2>/dev/null || true)"
-  [ -n "$codename" ] || die "could not work out the OS release name for the HashiCorp repository"
+  curl -fsSL --retry 3 -o "$tmp/$zip" "$base/$zip" || die "could not download $base/$zip"
+  curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/terraform_${TERRAFORM_VERSION}_SHA256SUMS" \
+    || die "could not download the checksum file"
+  ( cd "$tmp" && grep " $zip\$" SHA256SUMS | sha256sum -c - >/dev/null ) \
+    || die "checksum of the Terraform download did not match; not installing it"
 
-  $sudo_cmd mkdir -p /usr/share/keyrings
-  wget -qO- https://apt.releases.hashicorp.com/gpg \
-    | $sudo_cmd gpg --dearmor --batch --yes -o /usr/share/keyrings/hashicorp-archive-keyring.gpg \
-    || die "could not download the HashiCorp signing key"
-  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] https://apt.releases.hashicorp.com ${codename} main" \
-    | $sudo_cmd tee /etc/apt/sources.list.d/hashicorp.list >/dev/null
-  $sudo_cmd apt-get update -qq || die "apt-get update failed"
-  $sudo_cmd apt-get install -y -qq terraform || die "could not install terraform"
+  if command -v unzip >/dev/null; then
+    unzip -qo "$tmp/$zip" terraform -d "$HOME/bin" || die "could not unzip Terraform"
+  else
+    python3 -c 'import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extract("terraform", sys.argv[2])' \
+      "$tmp/$zip" "$HOME/bin" || die "could not unzip Terraform"
+  fi
+  chmod +x "$HOME/bin/terraform"
+  rm -rf "$tmp"
+
+  # ~/bin goes first so the real binary wins over Cloud Shell's stand-in "terraform"
+  export PATH="$HOME/bin:$PATH"
+  hash -r
+  grep -qs 'HOME/bin' "$HOME/.bashrc" || echo 'export PATH="$HOME/bin:$PATH"' >> "$HOME/.bashrc"
 }
 
-command -v terraform >/dev/null || install_terraform
-command -v terraform >/dev/null || die "terraform is still not available after the install attempt"
+have_terraform() { terraform version 2>/dev/null | grep -q '^Terraform v'; }
+
+have_terraform || install_terraform
+have_terraform || die "terraform is still not available after the install attempt"
 command -v gcloud    >/dev/null || die "gcloud not found"
 command -v git       >/dev/null || die "git not found"
 
