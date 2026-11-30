@@ -146,7 +146,6 @@ stage_rag() {
   need_ip || return 1
   local q="${DEMO_QUESTION:-When did Project Blank release?}"
   echo "Question: $q"
-  echo "(the answer must come from the team's documents, and the sources used are shown)"
   echo
   curl -sN -m 300 -X POST "http://$LB_IP/api/ask" -H 'Content-Type: application/json' \
        -d "$(python3 -c 'import json,sys; print(json.dumps({"question": sys.argv[1]}))' "$q")" |
