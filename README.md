@@ -56,6 +56,8 @@ Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
 
 ____
 
+**Do NOT use ```rm -rf``` on the github repo UNLESS you use this command first; otherwise, the sequence will break and you will have to remove lingering elements (the vm, secrets, etc) manually!**
+
 To remove the contents of the repo from gcp:
 ```bash
 cd ~/katabase && ./deploy.sh <PROJECT ID> --destroy --yes
