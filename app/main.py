@@ -232,7 +232,7 @@ async def index():
 # load the commands page
 @app.get("/cmds")
 async def democmds():
-    return FileResponse("../docs/demo.md", media_type="text/markdown")
+    return FileResponse(STATIC_DIR / "demo.html")
 
 # endpoint to check if anything's wrong with the database
 @app.get("/health")
