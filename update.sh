@@ -62,7 +62,7 @@ else
 set -e
 cd /opt/ha-rag
 sudo git fetch origin
-sudo git reset --hard "origin/$(sudo git rev-parse --abbrev-ref HEAD)"
+sudo git checkout -B '"$BRANCH"' "origin/'"$BRANCH"'"
 cd docker
 sudo docker compose --profile scale build
 sudo docker compose up -d --remove-orphans --force-recreate nginx web1 web2 web3
