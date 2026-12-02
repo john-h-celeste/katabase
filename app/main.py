@@ -239,7 +239,19 @@ async def health():
         log.warning("health check failed: %s", exc)
         return JSONResponse({"status": "db_unavailable"}, status_code=503)
 
-# readiness of the AI tier
+def count_chunks() -> int:
+    conn = psycopg2.connect(
+        host=DB_HOST, port=DB_PORT, dbname=DB_NAME,
+        user=DB_USER, password=DB_PASSWORD, connect_timeout=3,
+    )
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT count(*) FROM chunks")
+            return cur.fetchone()[0]
+    finally:
+        conn.close()
+
+# readiness of the AI tier: a model is loaded AND the documents are ingested
 @app.get("/health/ai")
 async def health_ai(request: Request):
     client: httpx.AsyncClient = request.app.state.http
@@ -254,7 +266,16 @@ async def health_ai(request: Request):
     # /api/ps answers for the one replica the load balancer picked
     if not any(name.startswith(CHAT_MODEL) for name in loaded):
         return JSONResponse({"status": "model_not_loaded", "loaded": loaded}, status_code=503)
-    return {"status": "ok", "host": HOSTNAME, "loaded": loaded}
+
+    # ready also means the documents are loaded (the ingest step runs after the models are up)
+    try:
+        chunks = await asyncio.to_thread(count_chunks)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("knowledge base check failed: %s", exc)
+        return JSONResponse({"status": "knowledge_base_unavailable"}, status_code=503)
+    if chunks == 0:
+        return JSONResponse({"status": "knowledge_base_empty"}, status_code=503)
+    return {"status": "ok", "host": HOSTNAME, "loaded": loaded, "chunks": chunks}
 
 # metrics for Prometheus (Nginx hides this path from the public, see nginx.conf)
 @app.get("/metrics", include_in_schema=False)
@@ -262,7 +283,7 @@ async def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 # ------------------------------------------------------------------------
-# DEMO PANEL STATUS
+# DEMO PANEL STATUS (read-only; the web page polls this)
 
 _status_cache = {"at": 0.0, "data": None}
 

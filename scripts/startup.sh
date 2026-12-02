@@ -160,15 +160,26 @@ wait_inference() {
 			sleep 5
 		done
 		if [ "$(docker inspect -f '{{.State.Health.Status}}' "$c" 2>/dev/null)" != "healthy" ]; then
-			log "ERROR: $c did not become ready"; exit 1
+			log "WARNING: $c is not healthy yet"
 		fi
 	done
-	log "Inference replicas ready"
+	log "Finished waiting for the inference replicas"
 }
 
+# load the documents please....
 run_ingest() {
 	cd "${APP_DIR}/docker"
-	docker compose --profile tools run --rm --build ingest
+	local attempt
+	for attempt in 1 2 3 4 5 6; do
+		docker rm -f rag-ingest >/dev/null 2>&1 || true
+		if docker compose --profile tools run --rm --build ingest; then
+			log "Ingest finished"
+			return 0
+		fi
+		log "Ingest attempt $attempt failed; retrying in 30s"
+		sleep 30
+	done
+	log "ERROR: ingest failed after 6 attempts"; exit 1
 }
 
 install_autoscaler() {
