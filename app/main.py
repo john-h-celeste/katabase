@@ -36,6 +36,8 @@ TEMPERATURE = getenvfloat("TEMPERATURE", 0.5) # randomization for the output
 # ^^ 0 for consistent answers and 1 or above for varied answers (can make stuff up though)
 
 HOSTNAME = socket.gethostname()
+PROMETHEUS_URL = os.environ.get("PROMETHEUS_URL", "http://prometheus:9090") # used by the demo status panel
+INFERENCE_HOSTS = [h for h in os.environ.get("INFERENCE_HOSTS", "inference1,inference2").split(",") if h]
 STATIC_DIR = Path(__file__).parent / "static" # where the site is hosted
 
 APP_ERROR = {
@@ -258,6 +260,43 @@ async def health_ai(request: Request):
 @app.get("/metrics", include_in_schema=False)
 async def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+# ------------------------------------------------------------------------
+# DEMO PANEL STATUS
+
+_status_cache = {"at": 0.0, "data": None}
+
+async def _web_status(client: httpx.AsyncClient):
+    try:
+        resp = await client.get(
+            f"{PROMETHEUS_URL}/api/v1/query", params={"query": 'up{job="web"}'}, timeout=2.0
+        )
+        result = resp.json()["data"]["result"]
+        return {m["metric"]["instance"].split(":")[0]: m["value"][1] == "1" for m in result}
+    except (httpx.HTTPError, KeyError, ValueError):
+        return None  # Prometheus unreachable
+
+async def _inference_status(client: httpx.AsyncClient, host: str):
+    try:
+        resp = await client.get(f"http://{host}:11434/api/version", timeout=2.0)
+        return host, resp.status_code == 200
+    except httpx.HTTPError:
+        return host, False
+
+@app.get("/api/demo/status")
+async def demo_status(request: Request):
+    now = time.monotonic()
+    if _status_cache["data"] is not None and now - _status_cache["at"] < 3:
+        return _status_cache["data"]
+
+    client: httpx.AsyncClient = request.app.state.http
+    web, inference = await asyncio.gather(
+        _web_status(client),
+        asyncio.gather(*[_inference_status(client, h) for h in INFERENCE_HOSTS]),
+    )
+    data = {"web": web, "inference": dict(inference), "served_by": HOSTNAME}
+    _status_cache["at"], _status_cache["data"] = now, data
+    return data
 
 # endpoint for the api to ask the ai a question and return a response
 @app.post("/api/ask")

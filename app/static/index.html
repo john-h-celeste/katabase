@@ -17,8 +17,28 @@
 	</div>
 
 	<p id="response"></p>
+	<p id="answer-stats"></p>
 	<h3>Sources used</h3>
 	<ul id="sources"></ul>
+
+	<hr>
+	<section id="demo">
+		<h3>Demo tools</h3>
+
+		<div>
+			<strong>Live status</strong>
+			<div id="status-web"></div>
+			<div id="status-inference"></div>
+			<p id="status-note"><small>Web containers 4-6 only start when the autoscaler adds them under load. Updates every few seconds (Prometheus scrapes every 15 s).</small></p>
+		</div>
+
+		<div>
+			<button id="demo-ask">Ask a known question</button>
+			<button id="demo-lb">Show load balancing</button>
+			<button id="demo-rate">Show rate limiting</button>
+		</div>
+		<pre id="demo-output">Pick a demo above.</pre>
+	</section>
 
 	<script>
 		const askButton = document.getElementById("ask");
@@ -26,6 +46,7 @@
 		const responseDiv = document.getElementById("response");
 		const sourcesList = document.getElementById("sources");
 		const requestNoti = document.getElementById("request-in-progress");
+		const statsLine = document.getElementById("answer-stats");
 
 		let isSendingQuestion = false;
 
@@ -58,6 +79,13 @@
 					state.started = true;
 				}
 				responseDiv.textContent += obj.t;
+			} else if (event === "done") {
+				const parts = [];
+				if (state.servedBy) parts.push(`served by ${state.servedBy}`);
+				if (obj.ttft_s != null) parts.push(`first token after ${obj.ttft_s} s`);
+				if (obj.tokens_per_s != null) parts.push(`${obj.tokens_per_s} tokens/s`);
+				if (obj.total_s != null) parts.push(`total ${obj.total_s} s`);
+				statsLine.textContent = parts.join(" | ");
 			} else if (event === "error") {
 				responseDiv.textContent += `\n${obj.message}`;
 			}
@@ -83,6 +111,7 @@
 
 			responseDiv.textContent = "Thinking... (could take a few minutes)";
 			sourcesList.innerHTML = "";
+			statsLine.textContent = "";
 
 			try {
 				const response = await fetch("/api/ask", {
@@ -98,7 +127,7 @@
 
 				const reader = response.body.getReader();
 				const decoder = new TextDecoder();
-				const state = { started: false };
+				const state = { started: false, servedBy: response.headers.get("X-Served-By") };
 
 				let buffer = "";
 
@@ -120,6 +149,118 @@
 				responseDiv.textContent = `Error: ${error.message}`;
 			}
 		});
+
+		// ------------------------------------------------------------------
+		// DEMO TOOLS (everything here only uses the public endpoints)
+		// ------------------------------------------------------------------
+		const DEMO_QUESTION = "When did Project Blank release?";
+		const demoOutput = document.getElementById("demo-output");
+		const demoButtons = ["demo-ask", "demo-lb", "demo-rate"].map((id) => document.getElementById(id));
+		let demoBusy = false;
+
+		function setDemoBusy(busy) {
+			demoBusy = busy;
+			for (const b of demoButtons) b.disabled = busy;
+		}
+
+		document.getElementById("demo-ask").addEventListener("click", () => {
+			if (isSendingQuestion) return showDuplicateError();
+			demoOutput.textContent =
+				`Asking: "${DEMO_QUESTION}"\n` +
+				"Project Blank is fictional, so a correct answer has to come from the retrieved documents.\n" +
+				"Expected: the answer mentions 1983 and the sources list includes Project Blank.";
+			inputField.value = DEMO_QUESTION;
+			askButton.click();
+		});
+
+		document.getElementById("demo-lb").addEventListener("click", async () => {
+			if (demoBusy) return;
+			setDemoBusy(true);
+			const total = 12;
+			demoOutput.textContent = `Sending ${total} requests to /health ...`;
+			try {
+				const servedBy = await Promise.all(
+					Array.from({ length: total }, () =>
+						fetch("/health", { cache: "no-store" })
+							.then((r) => r.headers.get("X-Served-By") || "unknown")
+							.catch(() => "failed")
+					)
+				);
+				const counts = {};
+				for (const name of servedBy) counts[name] = (counts[name] || 0) + 1;
+				const lines = Object.keys(counts).sort().map((name) => `${name.padEnd(10)} ${"#".repeat(counts[name])} ${counts[name]}`);
+				demoOutput.textContent =
+					`${total} requests were spread over ${Object.keys(counts).length} container(s):\n\n` + lines.join("\n");
+			} finally {
+				setDemoBusy(false);
+			}
+		});
+
+		document.getElementById("demo-rate").addEventListener("click", async () => {
+			if (demoBusy) return;
+			if (isSendingQuestion) return showDuplicateError();
+			setDemoBusy(true);
+			const total = 15;
+			demoOutput.textContent = `Sending ${total} questions at once ...`;
+			try {
+				const statuses = await Promise.all(
+					Array.from({ length: total }, async () => {
+						const controller = new AbortController();
+						try {
+							const r = await fetch("/api/ask", {
+								method: "POST",
+								headers: { "Content-Type": "application/json" },
+								body: JSON.stringify({ question: DEMO_QUESTION }),
+								signal: controller.signal,
+							});
+							controller.abort();
+							return r.status;
+						} catch {
+							return "failed";
+						}
+					})
+				);
+				const counts = {};
+				for (const code of statuses) counts[code] = (counts[code] || 0) + 1;
+				const lines = Object.keys(counts).sort().map((code) => {
+					const note = code === "200" ? "accepted" : code === "429" ? "rejected by the rate limit (HTTP 429)" : "";
+					return `HTTP ${code}: ${counts[code]}  ${note}`;
+				});
+				demoOutput.textContent =
+					lines.join("\n") +
+					"\n\nThe limit is 10 requests per minute per IP with a burst of 5.\n" +
+					"Your own questions will be limited for about 30 seconds.";
+			} finally {
+				setDemoBusy(false);
+			}
+		});
+
+		function renderStatus(container, entries, label) {
+			container.textContent = `${label}: ` + entries.map(([name, up]) => `${name} = ${up ? "UP" : "DOWN"}`).join(", ");
+		}
+
+		async function refreshStatus() {
+			if (document.hidden) return;
+			const webBox = document.getElementById("status-web");
+			const infBox = document.getElementById("status-inference");
+			try {
+				const r = await fetch("/api/demo/status", { cache: "no-store" });
+				const d = await r.json();
+				if (d.web) {
+					const names = Object.keys(d.web).sort();
+					const running = names.filter((n) => d.web[n]).length;
+					renderStatus(webBox, names.map((n) => [n, d.web[n]]), `Web containers (${running} running)`);
+				} else {
+					webBox.textContent = "Web containers: status unavailable (Prometheus not reachable)";
+				}
+				renderStatus(infBox, Object.entries(d.inference || {}), "Inference replicas");
+			} catch {
+				webBox.textContent = "Status unavailable";
+				infBox.textContent = "";
+			}
+		}
+		setInterval(refreshStatus, 5 * 1000);
+		refreshStatus();
 	</script>
 </body>
 </html>

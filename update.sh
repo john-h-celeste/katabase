@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # 
-# Just made a separate script
+# Just made a seperate script
 #
 # usage: ./update.sh <PROJECT_ID> [BRANCH]
 #   PROJECT_ID   GCP project that is already deployed (required)
 #   BRANCH       git branch the VM should run (default: the branch you have checked out)
-
 set -euo pipefail
 
 usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; }
@@ -62,7 +61,7 @@ else
 set -e
 cd /opt/ha-rag
 sudo git fetch origin
-sudo git checkout -B '"$BRANCH"' "origin/'"$BRANCH"'"
+sudo git reset --hard "origin/$(sudo git rev-parse --abbrev-ref HEAD)"
 cd docker
 sudo docker compose --profile scale build
 sudo docker compose up -d --remove-orphans --force-recreate nginx web1 web2 web3
