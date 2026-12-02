@@ -229,6 +229,11 @@ def build_messages(question: str, chunks: list[dict]) -> list[dict]:
 async def index():
     return FileResponse(STATIC_DIR / "index.html")
 
+# load the commands page
+@app.get("/cmds")
+async def democmds():
+    return FileResponse("../docs/demo.md", media_type="text/markdown")
+
 # endpoint to check if anything's wrong with the database
 @app.get("/health")
 async def health():
