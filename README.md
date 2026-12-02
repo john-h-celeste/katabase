@@ -43,6 +43,8 @@ username: admin
 
 To see the password, execute: ```*gcloud secrets versions access latest --secret grafana-admin-password --project <PROJECT ID>*``` in the active cloud shell (should output the password).
 
+Navigate to `Dashboards` > `HA RAG overview`
+
 Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
 
 ____
