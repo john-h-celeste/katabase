@@ -369,7 +369,7 @@ async def ask(body: Question, request: Request):
         "options": {"num_ctx": NUM_CTX, "temperature": TEMPERATURE},
     }
 
-    # (gemini helped with this function -ymani)
+    # (gemini helped with this function)
     # streams the llm answer and reports its stats
     async def event_stream():
         ASK_IN_PROGRESS.inc()

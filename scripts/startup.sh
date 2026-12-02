@@ -54,7 +54,7 @@ sync_repo() {
 }
 
 # sets up the 
-# (used google gemini to assist with this part since it was confusing -ymani)
+# (used google gemini to assist with this part since it was confusing)
 setup_lvm() {
 	apt-get -o DPkg::Lock::Timeout=120 install -y lvm2
 	DISK=/dev/disk/by-id/google-data-disk
