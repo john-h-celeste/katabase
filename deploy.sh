@@ -87,7 +87,7 @@ command -v gcloud    >/dev/null || die "gcloud not found"
 command -v git       >/dev/null || die "git not found"
 
 REPO_URL="$(git config --get remote.origin.url || true)"
-[ -n "$REPO_URL" ] || die "no git remote 'origin' found; run this from a clone of your GitHub repo"
+[ -n "$REPO_URL" ] || die "no git remote 'origin' found; run this from a clone of the GitHub repo"
 REPO_URL="$(echo "$REPO_URL" | sed -E 's#^git@github\.com:#https://github.com/#')"
 
 if [ -z "$BRANCH" ]; then

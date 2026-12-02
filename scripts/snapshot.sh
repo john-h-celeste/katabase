@@ -46,7 +46,8 @@ remove() {
 }
 
 status() { 
-	"$VG" vgs "$VG"
+	vgs "$VG"
+	lvs "$VG"
 }
 
 case "${1:-}" in

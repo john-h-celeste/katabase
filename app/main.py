@@ -30,7 +30,7 @@ config.script = 'main'
 
 QUERY_PREFIX = "search_query: " # added to everything the end-user asks (for the embed model)
 
-TOP_K = getenvint("TOP_K", 3) # chunks sent to the llm
+TOP_K = getenvint("TOP_K", 4) # chunks sent to the llm
 NUM_CTX = getenvint("NUM_CTX", 4096) # context window requested (sorta like temporary memory)
 TEMPERATURE = getenvfloat("TEMPERATURE", 0.5) # randomization for the output
 # ^^ 0 for consistent answers and 1 or above for varied answers (can make stuff up though)
@@ -302,7 +302,6 @@ async def ask(body: Question, request: Request):
         "messages": build_messages(question, chunks),
         "stream": True,
         "options": {"num_ctx": NUM_CTX, "temperature": TEMPERATURE},
-        "num_predict": 100
     }
 
     # (gemini helped with this function -ymani)

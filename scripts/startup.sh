@@ -45,14 +45,11 @@ install_docker() {
 
 # keeps the gcp up-to-date with the main github repo
 sync_repo() {
-	local url branch
-	url=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/attributes/repo-url)
-	branch=$(curl -s -H "Metadata-Flavor: Google" http://metadata.google.internal/computeMetadata/v1/instance/attributes/repo-branch)
 	apt-get -o DPkg::Lock::Timeout=120 install -y git
-	if [ -d /opt/ha-rag/.git ]; then
-    	git -C /opt/ha-rag fetch origin "$branch" && git -C /opt/ha-rag checkout -B "$branch" "origin/$branch" && git -C /opt/ha-rag reset --hard "origin/$branch"
+	if [ -d "$APP_DIR/.git" ]; then
+    	git -C "$APP_DIR" fetch origin "$REPO_BRANCH" && git -C "$APP_DIR" checkout -B "$REPO_BRANCH" "origin/$REPO_BRANCH" && git -C "$APP_DIR" reset --hard "origin/$REPO_BRANCH"
   	else
-    	git clone -b "$branch" "$url" /opt/ha-rag
+    	git clone -b "$REPO_BRANCH" "$REPO_URL" "$APP_DIR"
   	fi
 }
 

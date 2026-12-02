@@ -12,7 +12,7 @@ ___
 ```bash
 REPO=https://github.com/john-h-celeste/katabase.git
 DIR=katabase
-BRANCH=rvtest
+BRANCH=main
 PROJ=<PROJECT ID>
 
 if [ -d "$DIR/.git" ]; then
@@ -48,19 +48,21 @@ Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
 ____
 
 To update the repo:
+
 ```bash
-cd ~/katabase && git pull && ./deploy.sh <PROJECT ID>
+cd ~/katabase && bash ./update.sh <PROJECT ID> <BRANCH?>
 ```
 
 Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
+Replace ```*<BRANCH?>*``` with the branch you wish to use (defaults to the main branch if you don't put anything)
 
 ____
 
-**Do NOT use ```rm -rf``` on the github repo UNLESS you use this command first; otherwise, the sequence will break and you will have to remove lingering elements (the vm, secrets, etc) manually!**
+**Do NOT use `rm -rf` on the local copy of the github repo UNLESS you use this command first; otherwise, the sequence will break and you will have to remove lingering elements (the vm, secrets, etc) manually!!!**
 
 To remove the contents of the repo from gcp:
 ```bash
-cd ~/katabase && ./deploy.sh <PROJECT ID> --destroy --yes
+cd ~/katabase && bash ./deploy.sh <PROJECT ID> --destroy --yes
 ```
 
 Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.

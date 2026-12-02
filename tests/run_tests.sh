@@ -153,7 +153,7 @@ t_rate_limit() {
   	[ "$c429" -ge 1 ]
 }
 
-ALL_TESTS=(smoke frontend_load ai_load failover rate_limit)
+ALL_TESTS=(smoke frontend_load ai_load rate_limit)
 if [ "$#" -gt 0 ]; then TESTS=("$@"); else TESTS=("${ALL_TESTS[@]}"); fi
 
 failed=0

@@ -97,5 +97,7 @@ resource "google_compute_instance" "rag" {
     google_project_service.apis,
     google_secret_manager_secret_version.db,
     google_secret_manager_secret_iam_member.vm_reads_db,
+    google_secret_manager_secret_version.grafana_password,
+    google_secret_manager_secret_iam_member.grafana_password_vm,
   ]
 }

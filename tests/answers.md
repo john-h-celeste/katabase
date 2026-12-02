@@ -16,3 +16,4 @@
 | When did the American revolution begin | 1775 | 005-revolution.md |
 | What was the cause of Shay's Rebellion? | Poor economic conditions | 018-shays-rebellion.md |
 | When did the Great Depression happen? | The 1920's | 024-depression.md |
+| What is this project about? | This project is about creating a high AI infrastructure web app | 000-project.md |
