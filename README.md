@@ -28,6 +28,8 @@ Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
 
 It will take a few minutes for everything to be installed before you can use it.
 
+During setup, you will see `waiting... (xs) (status: 000)` constantly logged to the terminal; this is normal. It can take a few minutes before the local site is up, but it'll complete. 
+
 After the repo is deployed, the output should include the IP of the webapp (i.e. http://xxx.xxx.xxx). Go to it in your browser,
 and you should be able to use the webapp. 
 
