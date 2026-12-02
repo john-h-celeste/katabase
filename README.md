@@ -21,9 +21,7 @@ else
 	git clone --branch "$BRANCH" "$REPO" "$DIR"
 fi
 
-cd "$DIR"
-chmod +x deploy.sh
-./deploy.sh "$PROJ" "$BRANCH"
+cd "$DIR" && bash ./deploy.sh "$PROJ" "$BRANCH"
 ```
 
 Replace ```*<PROJECT ID>*``` with the actual google cloud project id you have.
